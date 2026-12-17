@@ -109,7 +109,7 @@ pub(crate) fn effects_with_toggle_states(
         ),
         (
             "Composer stars",
-            "Show stars briefly for new Astra tasks",
+            "Animate stars around the prompt when using Astra",
             ConfigToggle::ComposerStars,
         ),
     ];

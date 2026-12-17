@@ -328,7 +328,6 @@ impl App {
             } else {
                 widget.set_plan_mode_reasoning_effort(pick.other_effort.clone());
             }
-            widget.on_sparkle_model_selected_from_picker(&pick.target);
             if let Some(welcome) = &mut widget.model_welcome {
                 let acks = prior..welcome.writes.end;
                 welcome.pending = (server.thread_settings_update_supported

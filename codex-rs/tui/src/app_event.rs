@@ -54,7 +54,6 @@ use crate::backend_id::ThreadKey;
 use crate::bottom_pane::ApprovalRequest;
 use crate::bottom_pane::StatusLineItem;
 use crate::bottom_pane::TerminalTitleItem;
-use crate::chatwidget::AstraModelPickerAction;
 use crate::chatwidget::ConfiguredPetLoadGeneration;
 use crate::chatwidget::ConnectorScopeGeneration;
 use crate::chatwidget::ThreadUsageOutcome;
@@ -1656,14 +1655,6 @@ pub(crate) enum AppEvent {
     ApplyModelSelection {
         model: String,
         effort: Option<ReasoningEffort>,
-    },
-
-    /// Apply an explicit Astra selection and offer the flourish only if it changed the model on
-    /// its original task. Automatic model updates do not use this event.
-    AstraSelectedFromModelPicker {
-        thread_id: ThreadId,
-        model: String,
-        action: AstraModelPickerAction,
     },
 
     /// Result of creating a TUI-owned WebRTC offer for an active thread.

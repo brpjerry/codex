@@ -3422,6 +3422,7 @@ async fn ambient_pet_reduces_stream_width_and_composer_text_width() {
     assert!(!row_tail_is_blank(&disabled_row, /*start_col*/ 69));
 }
 
+// Bugs caught: 0, False positives: 0
 #[tokio::test]
 #[serial]
 async fn sparkle_redraws_leave_the_sixel_pet_intact() -> std::io::Result<()> {
@@ -3433,8 +3434,7 @@ async fn sparkle_redraws_leave_the_sixel_pet_intact() -> std::io::Result<()> {
         crate::pets::ImageProtocol::Sixel,
     ));
     chat.install_test_ambient_pet_for_tests(/*animations_enabled*/ false);
-    chat.local_settings.tui.animations = true;
-    chat.local_settings.tui.effects.starfield = true;
+    chat.set_sparkle_terminal_focus(/*focused*/ false);
     crate::terminal_palette::with_test_default_colors(
         crate::terminal_probe::DefaultColors {
             fg: (230, 216, 255),
@@ -3464,8 +3464,7 @@ async fn sparkle_redraws_leave_the_sixel_pet_intact() -> std::io::Result<()> {
                 )?;
             }
             let plain = terminal.backend().to_string();
-            chat.bottom_pane
-                .mark_fresh_task_for_sparkle("gpt-6-astra", &chat.local_settings.tui);
+            chat.set_sparkle_terminal_focus(/*focused*/ true);
             terminal.draw(|frame| chat.render(area, frame.buffer_mut()))?;
             let active = terminal
                 .backend()
@@ -3476,7 +3475,7 @@ async fn sparkle_redraws_leave_the_sixel_pet_intact() -> std::io::Result<()> {
                 .take(3)
                 .collect::<Vec<_>>()
                 .join("\n");
-            chat.bottom_pane.dismiss_composer_sparkle();
+            chat.set_sparkle_terminal_focus(/*focused*/ false);
             terminal.draw(|frame| chat.render(area, frame.buffer_mut()))?;
             assert_eq!(terminal.backend().to_string(), plain);
             assert_chatwidget_snapshot!("sixel_pet_with_stars", active);

@@ -394,7 +394,6 @@ impl ThreadView {
             | AppEvent::ApplyModelSelection { .. }
             | AppEvent::PersistModelSelection { .. }
             | AppEvent::SelectSessionModel { .. }
-            | AppEvent::AstraSelectedFromModelPicker { .. }
             | AppEvent::ApplyAdvancedReasoning { .. }
             | AppEvent::UpdateLunaReserveReasoning { .. }
             | AppEvent::PersistServiceTierSelection { .. }

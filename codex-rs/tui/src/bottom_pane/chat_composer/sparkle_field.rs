@@ -1,7 +1,7 @@
 //! Paint the deterministic Astra starfield without owning its eligibility, timer, or redraws.
 //!
 //! Only blank, unstyled true-color cells outside protected content and the terminal cursor can be
-//! decorated. The caller supplies elapsed time and visibility to preserve the original appearance.
+//! decorated. Elapsed time controls each star’s brightness.
 
 use std::time::Duration;
 
@@ -20,10 +20,9 @@ pub(super) const DOTS: [&str; 8] = ["⠁", "⠂", "⠄", "⠈", "⠐", "⠠", "�
 pub(super) fn render_stars(
     area: Rect,
     cursor: Option<(u16, u16)>,
-    protected_area: Option<Rect>,
+    protected_area: Rect,
     elapsed: Duration,
     foreground: (u8, u8, u8),
-    visibility: f32,
     buf: &mut Buffer,
 ) {
     let time = elapsed.as_secs_f32();
@@ -39,7 +38,7 @@ pub(super) fn render_stars(
                 continue;
             }
             if cursor == Some((x, y))
-                || protected_area.is_some_and(|protected| protected.contains(Position::new(x, y)))
+                || protected_area.contains(Position::new(x, y))
                 || !cell.modifier.is_empty()
                 || cell.diff_option != CellDiffOption::None
             {
@@ -57,8 +56,7 @@ pub(super) fn render_stars(
             }
             let phase =
                 (time / (4.0 + (hash % 31) as f32 / 10.0) + (hash % 997) as f32 / 997.0).fract();
-            let brightness =
-                (phase * std::f32::consts::PI).sin().powi(/*n*/ 12) * 0.55 * visibility;
+            let brightness = (phase * std::f32::consts::PI).sin().powi(/*n*/ 12) * 0.55;
             if brightness < 0.04 {
                 continue;
             }

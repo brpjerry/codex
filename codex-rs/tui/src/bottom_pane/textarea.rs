@@ -599,6 +599,23 @@ impl TextArea {
         self.wrapped_lines(width).len()
     }
 
+    /// Width of the widest rendered row, including otherwise indistinguishable blank cells.
+    pub(super) fn visible_text_width(&self, area: Rect, state: TextAreaState) -> u16 {
+        let lines = self.wrapped_lines(area.width);
+        lines
+            .iter()
+            .skip(state.scroll)
+            .take(usize::from(area.height))
+            .map(|line| {
+                let visible =
+                    wrapping::visible_prefix(&self.text[line.start..line.end - 1], area.width);
+                self.ambiguous_width.measure(&text_for_display(visible))
+            })
+            .max()
+            .unwrap_or_default()
+            .min(usize::from(area.width)) as u16
+    }
+
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn cursor_pos(&self, area: Rect) -> Option<(u16, u16)> {
         self.cursor_pos_with_state(area, TextAreaState::default())

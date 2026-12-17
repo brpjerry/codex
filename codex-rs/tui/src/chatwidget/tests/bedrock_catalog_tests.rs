@@ -7,6 +7,7 @@ use codex_model_provider::create_model_provider;
 use codex_model_provider_info::ModelProviderInfo;
 use codex_models_manager::manager::RefreshStrategy;
 
+// Bugs caught: 0, False positives: 0
 #[tokio::test]
 async fn bedrock_astra_model_and_reasoning_pickers() {
     for (name, provider_info, default_model, astra_model) in [
@@ -72,20 +73,12 @@ async fn bedrock_astra_model_and_reasoning_pickers() {
         chat.handle_key_event(KeyEvent::from(KeyCode::Char('2')));
         let selected =
             std::iter::from_fn(|| events.try_recv().ok()).find_map(|event| match event {
-                AppEvent::AstraSelectedFromModelPicker {
-                    thread_id,
-                    model,
-                    action: AstraModelPickerAction::ApplyAdvancedReasoning { effort },
-                } => Some((thread_id, model, effort)),
+                AppEvent::ApplyAdvancedReasoning { model, effort } => Some((model, effort)),
                 _ => None,
             });
         assert_eq!(
             selected,
-            Some((
-                chat.thread_id.expect("active thread"),
-                astra_model.to_string(),
-                ReasoningEffortConfig::Ultra,
-            ))
+            Some((astra_model.to_string(), ReasoningEffortConfig::Ultra))
         );
     }
 }

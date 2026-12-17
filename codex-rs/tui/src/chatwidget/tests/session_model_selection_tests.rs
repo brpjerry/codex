@@ -116,8 +116,9 @@ async fn check_session_selection(alternate_provider: bool) {
     }
 }
 
+// Bugs caught: 0, False positives: 0
 #[tokio::test]
-async fn session_model_selection_notifies_the_original_task_after_each_final_astra_choice() {
+async fn session_model_selection_sends_the_final_astra_choice_from_each_picker() {
     for picker in ["model", "reasoning", "advanced"] {
         let (mut chat, mut events, _ops) = make_chatwidget_manual(Some("gpt-5.5")).await;
         let thread_id = ThreadId::new();
@@ -151,11 +152,11 @@ async fn session_model_selection_notifies_the_original_task_after_each_final_ast
         while events.try_recv().is_ok() {}
         chat.handle_key_event(KeyCode::Char('s').into());
 
-        assert_matches!(events.try_recv(), Ok(AppEvent::AstraSelectedFromModelPicker {
-            thread_id: selected_thread,
+        assert_matches!(events.try_recv(), Ok(AppEvent::SelectSessionModel {
             model,
-            action: AstraModelPickerAction::SelectSessionModel { effort: selected_effort, service_tier: None },
-        }) if selected_thread == thread_id && model == "gpt-6-astra" && selected_effort == Some(effort));
+            effort: selected_effort,
+            service_tier: None,
+        }) if model == "gpt-6-astra" && selected_effort == Some(effort));
         assert!(
             std::iter::from_fn(|| events.try_recv().ok()).all(|event| matches!(
                 event,
@@ -166,6 +167,7 @@ async fn session_model_selection_notifies_the_original_task_after_each_final_ast
     }
 }
 
+// Bugs caught: 0, False positives: 0
 #[tokio::test]
 async fn model_settings_only_command_accepts_the_current_hidden_model() {
     let (mut chat, mut events, _ops) =
@@ -186,10 +188,8 @@ async fn model_settings_only_command_accepts_the_current_hidden_model() {
     while events.try_recv().is_ok() {}
     chat.handle_model_command_args("gpt-5.5 --reasoning=high");
     assert!(
-        std::iter::from_fn(|| events.try_recv().ok()).all(|event| !matches!(
-            event,
-            AppEvent::SelectSessionModel { .. } | AppEvent::AstraSelectedFromModelPicker { .. }
-        ))
+        std::iter::from_fn(|| events.try_recv().ok())
+            .all(|event| !matches!(event, AppEvent::SelectSessionModel { .. }))
     );
 }
 
@@ -254,6 +254,7 @@ async fn session_model_selection_hides_conflicting_shortcut() {
     );
 }
 
+// Bugs caught: 0, False positives: 0
 #[tokio::test]
 async fn provider_switch_blocks_cached_choices_in_old_and_new_chats() {
     let (mut chat, mut events, _ops) = make_chatwidget_manual(Some("gpt-5.5")).await;
@@ -292,7 +293,6 @@ async fn provider_switch_blocks_cached_choices_in_old_and_new_chats() {
                 AppEvent::FetchModels { .. }
                     | AppEvent::SelectSessionModel { .. }
                     | AppEvent::ScopedModelPicker { .. }
-                    | AppEvent::AstraSelectedFromModelPicker { .. }
             ))
         );
     }

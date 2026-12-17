@@ -148,9 +148,9 @@
 //!
 //! Live terminal turns recover typed, unsubmitted question answers into the main composer.
 //! Each recovered answer follows its original question as a Markdown blockquote, with blank lines
-//! separating questions, answers, and existing text. The append flushes buffered input and dismisses
-//! unused sparkle eligibility. The separator and recovered answer form one Vim edit; large answers
-//! use atomic paste placeholders backed by their original text.
+//! separating questions, answers, and existing text. The append flushes buffered input.
+//! The separator and recovered answer form one Vim edit. Large answers use atomic paste
+//! placeholders backed by their original text.
 //! Recovery escapes a shell or slash command prefix before appending answers, keeping the
 //! combined draft editable and its later submission literal. Shell mode's separate `!` becomes
 //! text in the composer; slash-prefixed paths remain unchanged because they submit as prompts.
@@ -230,33 +230,12 @@
 //!
 //! # Astra Sparkle Eligibility
 //!
-//! A confirmed new task can offer one flourish when it starts with Astra or the user switches to
-//! Astra through `/model` before entering ordinary prompt content. The draft tracks whether it is
-//! untouched, contains a recognized slash command, or is permanently dismissed. An eligible slash
-//! command keeps the opportunity while being typed, dispatched, or erased; a fresh Astra response
-//! can arm the effect while the command is still pending. Stars stay hidden until the composer is
-//! empty. Commands that insert draft content, ordinary typed, pasted, or restored drafts,
-//! attachments, and real work dismiss the opportunity even if that content is later cleared.
-//! Ordinary disconnected edits also dismiss it immediately, even when erased before rendering;
-//! a recognized command typed and erased offline still preserves the opportunity.
-//! Opening history search, typing or pasting its query, and canceling it with `Esc` or `Ctrl+C`
-//! temporarily hide an active field without restarting its deadline. Any buffered keys are
-//! integrated into the original draft without being classified again. A preview does not count
-//! as a draft until the user accepts a nonempty match.
-//! Toggling shortcut help on an empty composer also hides an active field until help closes,
-//! without restarting its deadline, and leaves an unused opportunity intact. A literal `?` is
-//! ordinary prompt content.
-//! Startup draft snapshots carry this distinction so erased ordinary input does not become
-//! untouched on handoff.
-//!
-//! Sparkle key and paste handling runs only for input routed to the composer; ordinary characters
-//! are observed before the paste-burst buffer can hide the first edit. An edit that flushes and
-//! erases a held slash also clears the tracked command. An empty main-composer `Esc`
-//! can stop the active flourish. Once shown, it fades out by 15 seconds; command entry, popups, and
-//! focus loss hide the field without restarting that deadline. Rendering runs after the textarea,
-//! placeholder, effort ignition, and voice strip, and draws only in eligible blank cells without
-//! overwriting the placeholder or normal cursor. Hidden frames do not schedule animation redraws;
-//! motion settings, the starfield preference, and true-color support also gate the effect.
+//! Astra models show a continuous starfield in the focused composer, including while editing,
+//! during turns, and in resumed conversations. The animation requires true color, a known
+//! terminal palette, and both the animations and starfield preferences. Popups, shortcut help,
+//! voice controls, and focus loss hide it without scheduling more animation frames.
+//! Stars render after the textarea and effort ignition. They only occupy blank cells outside
+//! the draft, placeholder, attachments, and terminal cursor.
 //!
 //! # Large Paste Placeholders
 //!
@@ -773,7 +752,6 @@ pub(crate) struct ComposerDraftSnapshot {
     pub(crate) pending_pastes: Vec<(String, String)>,
     pub(crate) startup_local_history: Vec<HistoryEntry>,
     pub(crate) last_composer_activity_at: Option<Instant>,
-    pub(crate) sparkle_draft: sparkle::SparkleDraft,
 }
 
 impl ChatComposer {
@@ -1349,7 +1327,6 @@ impl ChatComposer {
     /// are renumbered to `[Image #M+1]..[Image #N]` (where `M` is the number of
     /// remote images). Cursor is placed at the end after rebuilding elements.
     pub(crate) fn apply_external_edit(&mut self, text: String) {
-        self.note_sparkle_replaced_text(&text);
         self.edit_history = EditHistory::default();
         self.draft.pending_pastes.clear();
         let (text, _) = self.imported_text_for_textarea(text, Vec::new());
@@ -1570,9 +1547,6 @@ impl ChatComposer {
     }
 
     pub(crate) fn set_remote_image_urls(&mut self, urls: Vec<Arc<str>>) {
-        if !self.sparkle.history_preview && !urls.is_empty() {
-            self.dismiss_sparkle();
-        }
         self.attachments
             .set_remote_image_urls(urls, &mut self.draft.textarea);
         self.sync_popups();
@@ -1640,13 +1614,6 @@ impl ChatComposer {
         mention_bindings: Vec<MentionBinding>,
         command_prefix: CommandPrefixHandling,
     ) {
-        if !self.sparkle.history_preview {
-            if local_image_paths.is_empty() {
-                self.note_sparkle_replaced_text(&text);
-            } else {
-                self.dismiss_sparkle();
-            }
-        }
         // Clear any existing content, placeholders, and attachments first.
         self.footer.flash = None;
         self.edit_history = EditHistory::default();
@@ -1945,7 +1912,6 @@ impl ChatComposer {
         paths: impl IntoIterator<Item = PathBuf>,
         target: super::textarea::EditTarget,
     ) {
-        self.dismiss_sparkle();
         let started_edit = self.begin_direct_edit();
         let elements_before = self.draft.textarea.element_payloads();
         self.attachments
@@ -2077,7 +2043,6 @@ impl ChatComposer {
         }
 
         self.draft.textarea_state.get_mut().follow_cursor();
-        let before = self.before_sparkle_key(key_event);
         if !self.draft.textarea.is_vim_enabled() {
             self.handle_paste_burst_flush(tokio::time::Instant::now().into_std());
         }
@@ -2089,7 +2054,6 @@ impl ChatComposer {
         if is_char && !self.draft.paste_burst.is_active() {
             self.draft.skill_completion_space = None;
         }
-        self.after_sparkle_key(before, &result.0);
         result
     }
 
@@ -5051,12 +5015,14 @@ impl ChatComposer {
         }
         drop(state);
         self.render_voice_strip(composer_rect, buf);
-        self.render_sparkle(
-            composer_rect,
-            textarea_rect,
-            self.cursor_pos_with_options(area, options),
-            buf,
-        );
+        if !options.unfocused {
+            self.render_sparkle(
+                composer_rect,
+                textarea_rect,
+                self.cursor_pos_with_options(area, options),
+                buf,
+            );
+        }
         if options.unfocused {
             buf.set_style(composer_rect, crate::style::quiet_workspace_style());
         } else if options.footer.is_some_and(|footer| footer.is_interactive) {

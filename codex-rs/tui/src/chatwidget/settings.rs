@@ -562,7 +562,7 @@ impl ChatWidget {
     pub(super) fn refresh_model_display(&mut self) {
         let effective = self.effective_collaboration_mode();
         self.bottom_pane
-            .stop_ineligible_sparkle(effective.model(), &self.local_settings.tui);
+            .set_astra_sparkle(effective.model(), &self.local_settings.tui);
         self.session_header.set_model(effective.model());
         self.bottom_pane
             .set_daybreak_command_description(self.daybreak_command_description());

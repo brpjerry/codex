@@ -98,9 +98,6 @@ impl ChatComposer {
         shell_prefix: ShellPrefixHandling,
     ) {
         self.draft.skill_completion_space = None;
-        if !text.is_empty() && self.sparkle.draft.get() == sparkle::SparkleDraft::Untouched {
-            self.dismiss_sparkle();
-        }
         let started_edit = self.begin_direct_edit();
         let elements_before = target
             .replaces_text()
@@ -173,7 +170,6 @@ impl ChatComposer {
             self.cancel_vim_count();
         }
         self.finish_edit();
-        self.note_sparkle_paste(&pasted);
         self.apply_paste(pasted)
     }
 
